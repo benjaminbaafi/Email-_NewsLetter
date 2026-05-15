@@ -1,0 +1,21 @@
+[package]
+name = "lets_get_rusty"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+# We could use any path here,but we arefollowing thecommunity convention
+# We could specify alibrary nameusing the`name`field. Ifunspecified,
+# cargowill defaultto`package.name`, whichis whatwewant.
+path = "src/lib.rs"
+
+[[bin]]
+path = "src/main.rs"
+name = "lets_get_rusty"
+
+[dependencies]
+actix-web = "4"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[dev-dependencies]
+reqwest = "0.13.3"
