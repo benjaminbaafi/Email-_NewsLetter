@@ -6,20 +6,59 @@
 
 use std::net::TcpListener;
 
+// fn spawn_app() -> String {
+    //     [...]
+    // }
+fn spawn_app() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .expect("Failed to bind random port");
+    let port = listener.local_addr().unwrap().port();   
+    let server = lets_get_rusty::run(listener)
+            .expect("Failed to bind address");
+    let _ = tokio::spawn(server);
+    
+    format!("http://127.0.0.1:{}", port)
+    }
+    
+    
 
 #[tokio::test]
-
 async fn health_check_works() {
-    //arrange
-    // We need to bring in 'reqwest'
-    // to perform against our application.
+// Arrange
+let address = spawn_app();
+let client = reqwest::Client::new();
+// Act
+let response = client
+// Use the returned application address
+.get(&format!("{}/health", &address))
+.send()
+.await
+.expect("Failed to execute request.");
+// Assert
+assert!(response.status().is_success());
+assert_eq!(Some(0), response.content_length());
+}
+// async fn health_check_works() {
+//     [...]
+// }
 
-    let address = spawn_app();
+//arrange
+// We need to bring in 'reqwest'
+// to perform against our application.
+
+#[tokio::test]
+async fn subscribe_returns_a_200_for_valid_form_data() {
+    // Arrange
+
+    let app_address = spawn_app();
     let client = reqwest::Client::new();
 
     // Act
+    let body = "name=le%20guin&email=ursula_le_guin%40gmail.com";
     let response = client
-        .get(&format!("{}/health", &address))
+        .post(&format!("{}/subscription", &app_address))
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body(body)
         .send()
         .await
         .expect("Failed to send request");
@@ -30,15 +69,37 @@ async fn health_check_works() {
 
 }
 
+#[tokio::test]
+async fn subscribe_returns_a_400_when_data_is_missing(){
+    //Arrange
+    let app_address = spawn_app();
+    let client = reqwest::Client::new();
+    let test_cases = vec![
+        ("name=le%20guin", "missing the email"),
+        ("email=ursula_le_guin%40gmail.com", "missing the name"),
+        ("", "missing both name and email")
+    ];
 
-// Launch your application the your background ~somehoe~
-fn spawn_app() -> String {
-    let listener = TcpListener::bind("127.0.0.1:0")
-        .expect("Failed to bind random port");
-    let port = listener.local_addr().unwrap().port();   
-    let server = lets_get_rusty::run(listener)
-        .expect("Failed to bind address");
-    let _ = tokio::spawn(server);
+    for (invalid_body, error_message) in test_cases {
+        //Act
+        let response = client
+            .post(&format!("{}/subscription", &app_address))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(invalid_body)
+            .send()
+            .await
+            .expect("Failed to send request");
+    
 
-    format!("http://127.0.0.1:{}", port)
+        //Assert
+        assert_eq!(
+            400,
+            response.status().as_u16(),
+            "The API did not fail with 400 Bad Request when the payload was {}.",
+            error_message
+        );
+    }
+
 }
+
+
