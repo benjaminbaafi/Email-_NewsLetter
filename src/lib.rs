@@ -6,8 +6,13 @@ use std::net::TcpListener;
 async fn health_check()-> HttpResponse {
     HttpResponse::Ok().finish()
 }
+#[derive(serde::Deserialize)]
+struct FormData {
+    name: String,
+    email: String,
 
-async fn subscribe() -> HttpResponse {
+}
+async fn subscribe(_form: web::Form<FormData>)-> HttpResponse {
     HttpResponse::Ok().finish()
 }
 //We need to mark `run` aspublic.
